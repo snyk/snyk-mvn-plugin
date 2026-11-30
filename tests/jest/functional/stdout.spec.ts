@@ -63,6 +63,7 @@ test.each(['\n', '\r\n'] as const)(
   'parseStdout strips JVM unified-logging lines inside digraph (eol %j)',
   (eol) => {
     const input = singleProjectStdoutWithJvmGcLines(eol);
+    expect(input).toContain('[4.326s][info][gc]');
     const result = parseDigraphsFromStdout(input);
     expect(result).toEqual([
       eol === '\r\n'
