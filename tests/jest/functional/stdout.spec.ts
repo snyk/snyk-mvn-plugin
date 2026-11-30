@@ -40,13 +40,16 @@ const gcLineUptimeFirst =
   '[4.326s][info][gc] GC(9) Pause Young (Normal) (G1 Evacuation Pause) 114M->38M(232M) 8.879ms';
 const gcLineLevelFirst =
   '[info][gc] GC(10) Pause Young (Normal) (G1 Evacuation Pause) 114M->38M(232M) 8.879ms';
+const gcLinePaddedLevel = '[4.327s][info ][gc       ] Using G1';
 
 function singleProjectStdoutWithJvmGcLines(eol: '\n' | '\r\n'): string {
   const normalized =
     eol === '\r\n'
       ? singleProjectStdout.replace(/\n/g, '\r\n')
       : singleProjectStdout;
-  const gcBlock = [gcLineUptimeFirst, gcLineLevelFirst].join(eol);
+  const gcBlock = [gcLineUptimeFirst, gcLineLevelFirst, gcLinePaddedLevel].join(
+    eol,
+  );
   const afterFirstEdge =
     eol === '\r\n'
       ? `"org.springframework:spring-web:jar:5.3.20:compile" ; \r\n`
