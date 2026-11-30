@@ -1,3 +1,4 @@
+import { parseDigraphs } from '../../../lib/parse/digraph';
 import {
   parseDigraphsFromStdout,
   parsePluginVersionFromStdout,
@@ -33,6 +34,76 @@ const singleProjectDigraph = `digraph "io.snyk:single-project:jar:0.0.1-SNAPSHOT
 test('parseStdout single project', async () => {
   const received = parseDigraphsFromStdout(singleProjectStdout);
   expect(received).toEqual([singleProjectDigraph]);
+});
+
+const afterFirstEdge =
+  '[INFO] \t"io.snyk:single-project:jar:0.0.1-SNAPSHOT" -> "org.springframework:spring-web:jar:5.3.20:compile" ; \n';
+
+function insertLineInDigraph(stdout: string, line: string): string {
+  const idx = stdout.indexOf(afterFirstEdge);
+  if (idx === -1) {
+    throw new Error('digraph insertion point not found');
+  }
+  const insertAt = idx + afterFirstEdge.length;
+  return stdout.slice(0, insertAt) + line + '\n' + stdout.slice(insertAt);
+}
+
+describe('JVM unified logging in dependency:tree stdout', () => {
+  test('C1: strips GC line between digraph edges (parseDigraphsFromStdout)', () => {
+    const gcLine =
+      '[4.326s][info][gc] GC(9) Pause Young (Normal) (G1 Evacuation Pause) 114M->38M(232M) 8.879ms';
+    const stdout = insertLineInDigraph(singleProjectStdout, gcLine);
+    expect(parseDigraphsFromStdout(stdout)).toEqual([singleProjectDigraph]);
+  });
+
+  test.each([
+    ['[1ms][info][gc] Using G1'],
+    ['[0.002s][info][gc     ] Using G1'],
+    [
+      '[2026-01-01T00:00:00.000+0000][0.002s][1234][5678][info][gc] Using G1',
+    ],
+    ['[0.001s][debug][gc,heap] Heap region size: 1M'],
+    ['[0.003s][warning][gc] some warning'],
+  ])('C2: strips JVM log line form %s', (gcLine) => {
+    const stdout = insertLineInDigraph(singleProjectStdout, gcLine);
+    expect(parseDigraphsFromStdout(stdout)).toEqual([singleProjectDigraph]);
+  });
+
+  test('C2: strips GC line with CRLF digraph stdout', () => {
+    const gcLine =
+      '[4.326s][info][gc] GC(9) Pause Young (Normal) (G1 Evacuation Pause) 114M->38M(232M) 8.879ms';
+    const stdoutWithGc = insertLineInDigraph(singleProjectStdout, gcLine);
+    const crlfStdout = stdoutWithGc.replace(/\n/g, '\r\n');
+    const cleanCrlf = singleProjectStdout.replace(/\n/g, '\r\n');
+    expect(parseDigraphsFromStdout(crlfStdout)).toEqual(
+      parseDigraphsFromStdout(cleanCrlf),
+    );
+  });
+
+  test('C3: unknown non-JVM line still fails digraph parse', () => {
+    const stdout = insertLineInDigraph(singleProjectStdout, 'not an edge');
+    const digraphs = parseDigraphsFromStdout(stdout);
+    expect(() => parseDigraphs(digraphs)).toThrow(
+      expect.objectContaining({
+        message: expect.stringMatching(
+          'Unexpected digraph could not connect nodes',
+        ),
+      }),
+    );
+  });
+
+  test('C4: parsePluginVersionFromStdout with GC line before dependency plugin banner', () => {
+    const gcLine = '[4.326s][info][gc] GC(9) Pause Young';
+    const stdout = `${gcLine}
+[INFO] Scanning for projects...
+[INFO]
+[INFO] --- dependency:3.9.0:tree (default-cli) @ x ---
+[INFO] digraph "io.snyk:example:jar:1.0-SNAPSHOT" {
+[INFO]  }
+[INFO] BUILD SUCCESS
+`;
+    expect(parsePluginVersionFromStdout(stdout)).toBe('3.9.0');
+  });
 });
 
 const multiProjectStdout = `[INFO] Scanning for projects...
