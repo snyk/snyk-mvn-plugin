@@ -1,6 +1,8 @@
 import { parseDigraph } from '../parse-digraph';
 
 const logLabel = /^\[\w+\]\s*/gm;
+const jvmUnifiedLogLine =
+  /^(?:\[[^\]\r\n]*\])*\[(?:trace|debug|info|warning|error) *\](?:\[[^\]\r\n]*\])*.*\r?\n?/gm;
 const errorLabel = /^\[ERROR\]/m;
 const successLabel = /^\[INFO\] BUILD SUCCESS/m;
 const mavenDependencyPluginRegex =
@@ -10,7 +12,7 @@ function cleanStdout(stdout: string): string {
   if (errorLabel.test(stdout) && !successLabel.test(stdout)) {
     throw new Error('Maven output contains errors.');
   }
-  return stdout.replace(logLabel, '');
+  return stdout.replace(jvmUnifiedLogLine, '').replace(logLabel, '');
 }
 // Parse the output from 'mvn dependency:tree -DoutputType=dot'
 export function parseDigraphsFromStdout(stdout: string): string[] {
