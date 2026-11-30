@@ -1,3 +1,4 @@
+import { parseDigraphs } from '../../../lib/parse/digraph';
 import {
   parseDigraphsFromStdout,
   parsePluginVersionFromStdout,
@@ -34,6 +35,39 @@ test('parseStdout single project', async () => {
   const received = parseDigraphsFromStdout(singleProjectStdout);
   expect(received).toEqual([singleProjectDigraph]);
 });
+
+const gcLineUptimeFirst =
+  '[4.326s][info][gc] GC(9) Pause Young (Normal) (G1 Evacuation Pause) 114M->38M(232M) 8.879ms';
+const gcLineLevelFirst =
+  '[info][gc] GC(10) Pause Young (Normal) (G1 Evacuation Pause) 114M->38M(232M) 8.879ms';
+
+function singleProjectStdoutWithJvmGcLines(eol: '\n' | '\r\n'): string {
+  const normalized =
+    eol === '\r\n' ? singleProjectStdout.replace(/\n/g, '\r\n') : singleProjectStdout;
+  const gcBlock = [gcLineUptimeFirst, gcLineLevelFirst].join(eol);
+  const afterFirstEdge =
+    eol === '\r\n'
+      ? `"org.springframework:spring-web:jar:5.3.20:compile" ; \r\n`
+      : `"org.springframework:spring-web:jar:5.3.20:compile" ; \n`;
+  return normalized.replace(afterFirstEdge, `${afterFirstEdge}${gcBlock}${eol}`);
+}
+
+test.each(['\n', '\r\n'] as const)(
+  'parseStdout strips JVM unified-logging lines inside digraph (eol %j)',
+  (eol) => {
+    const input = singleProjectStdoutWithJvmGcLines(eol);
+    const result = parseDigraphsFromStdout(input);
+    if (eol === '\n') {
+      expect(result).toEqual([singleProjectDigraph]);
+    } else {
+      expect(parseDigraphs(result)).toEqual(
+        parseDigraphs([singleProjectDigraph]),
+      );
+      expect(result.join('')).not.toMatch(/\r\n\r\n/);
+    }
+    expect(result.join('')).not.toContain('[gc');
+  },
+);
 
 const multiProjectStdout = `[INFO] Scanning for projects...
 [INFO] ------------------------------------------------------------------------
