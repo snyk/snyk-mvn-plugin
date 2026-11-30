@@ -1,4 +1,3 @@
-import { parseDigraphs } from '../../../lib/parse/digraph';
 import {
   parseDigraphsFromStdout,
   parsePluginVersionFromStdout,
@@ -65,14 +64,11 @@ test.each(['\n', '\r\n'] as const)(
   (eol) => {
     const input = singleProjectStdoutWithJvmGcLines(eol);
     const result = parseDigraphsFromStdout(input);
-    if (eol === '\n') {
-      expect(result).toEqual([singleProjectDigraph]);
-    } else {
-      expect(parseDigraphs(result)).toEqual(
-        parseDigraphs([singleProjectDigraph]),
-      );
-      expect(result.join('')).not.toMatch(/\r\n\r\n/);
-    }
+    expect(result).toEqual([
+      eol === '\r\n'
+        ? singleProjectDigraph.replace(/\n/g, '\r\n')
+        : singleProjectDigraph,
+    ]);
     expect(result.join('')).not.toContain('[gc');
   },
 );
