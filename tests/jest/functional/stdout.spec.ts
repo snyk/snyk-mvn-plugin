@@ -43,13 +43,18 @@ const gcLineLevelFirst =
 
 function singleProjectStdoutWithJvmGcLines(eol: '\n' | '\r\n'): string {
   const normalized =
-    eol === '\r\n' ? singleProjectStdout.replace(/\n/g, '\r\n') : singleProjectStdout;
+    eol === '\r\n'
+      ? singleProjectStdout.replace(/\n/g, '\r\n')
+      : singleProjectStdout;
   const gcBlock = [gcLineUptimeFirst, gcLineLevelFirst].join(eol);
   const afterFirstEdge =
     eol === '\r\n'
       ? `"org.springframework:spring-web:jar:5.3.20:compile" ; \r\n`
       : `"org.springframework:spring-web:jar:5.3.20:compile" ; \n`;
-  return normalized.replace(afterFirstEdge, `${afterFirstEdge}${gcBlock}${eol}`);
+  return normalized.replace(
+    afterFirstEdge,
+    `${afterFirstEdge}${gcBlock}${eol}`,
+  );
 }
 
 test.each(['\n', '\r\n'] as const)(
