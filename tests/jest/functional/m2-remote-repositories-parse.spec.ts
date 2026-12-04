@@ -154,6 +154,44 @@ describe('fetchRepositoryUrlMap output parsing', () => {
     expect(entry?.url).not.toContain('secret');
   });
 
+  it('drops a MyGet pre-authenticated feed, whose url carries the API key', async () => {
+    // MyGet puts the feed's API key in the path: /F/<feed>/auth/<key>/.
+    // Built at runtime so secret scanners don't flag a fixture.
+    const apiKey = ['00000000', '0000', '0000', '0000', '000000000000'].join(
+      '-',
+    );
+    mockedExecute.mockResolvedValue(
+      `[INFO] Project remote repositories used by this build:
+ * myget (https://feed.example/F/feed/auth/${apiKey}/maven/, default, releases)
+ * myget-upper (https://feed.example/f/feed/AUTH/${apiKey}/maven/, default, releases)
+ * myget-encoded (https://feed.example/F/feed/%61uth/${apiKey}/maven/, default, releases)
+ * central (https://repo.maven.apache.org/maven2, default, releases) mirrored by myget-mirror (https://feed.example/F/feed/auth/${apiKey}/maven/, default, releases)
+`,
+    );
+
+    const map = await fetchRepositoryUrlMap(context, false);
+
+    expect([...map.keys()]).toEqual(['central']);
+  });
+
+  it('keeps a repository whose path merely contains an auth segment', async () => {
+    // A directory or feed can be called auth; only /F/<feed>/auth/<key>/
+    // carries a key.
+    mockedExecute.mockResolvedValue(
+      `[INFO] Project remote repositories used by this build:
+ * internal (https://repo.example/auth/maven2, default, releases)
+ * feed-named-auth (https://feed.example/F/auth/maven/, default, releases)
+`,
+    );
+
+    const map = await fetchRepositoryUrlMap(context, false);
+
+    expect(map.get('internal')?.url).toBe('https://repo.example/auth/maven2');
+    expect(map.get('feed-named-auth')?.url).toBe(
+      'https://feed.example/F/auth/maven/',
+    );
+  });
+
   it('drops a repository whose url is not parseable (port out of range)', async () => {
     // A port above 65535 makes `new URL()` throw on construction, so the
     // credentials can't be stripped. Rather than store the raw URL (leaking the

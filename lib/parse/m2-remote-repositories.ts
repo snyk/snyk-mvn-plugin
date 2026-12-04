@@ -144,13 +144,14 @@ export async function fetchRepositoryUrlMap(
     // then treat map URLs as already-sanitised and never re-strip. An
     // unparseable URL (e.g. a port outside 0-65535) can't be sanitised and is
     // unusable as a distribution URL, so the repo is dropped rather than stored.
+    // So is a MyGet pre-authenticated feed, whose key is in the path.
     const addRepo = (id: string, rawUrl: string): void => {
       if (result.has(id)) {
         return;
       }
       const url = stripUrlCredentials(rawUrl);
       if (url === undefined) {
-        debug(`Skipping repository ${id}: URL is not parseable`);
+        debug(`Skipping repository ${id}: URL can't be sanitised`);
         return;
       }
       result.set(id, { url, rank: result.size });
@@ -318,6 +319,10 @@ export async function readRemoteRepositoryIds(node: M2Node): Promise<string[]> {
  * yields `undefined` — the caller (fetchRepositoryUrlMap) drops the repo rather
  * than store unsanitised userinfo. An unparseable repo URL is unusable as a
  * distribution URL anyway.
+ *
+ * A MyGet pre-authenticated feed URL also yields `undefined`: its API key is in
+ * the path, not the userinfo. Other tokens embedded in a path can't be
+ * recognised.
  */
 function stripUrlCredentials(rawUrl: string): string | undefined {
   let url: URL;
@@ -327,12 +332,38 @@ function stripUrlCredentials(rawUrl: string): string | undefined {
     return undefined;
   }
 
+  if (hasAuthSegment(url.pathname)) {
+    return undefined;
+  }
+
   if (url.username || url.password) {
     url.username = '';
     url.password = '';
   }
 
   return url.toString();
+}
+
+// MyGet's pre-authenticated feeds carry the API key in the path:
+// /F/<feed>/auth/<key>/maven/. Only that shape matches.
+function hasAuthSegment(pathname: string): boolean {
+  const segments = pathname.split('/').map((segment) => {
+    try {
+      return decodeURIComponent(segment);
+    } catch {
+      return segment;
+    }
+  });
+  for (let i = 2; i + 1 < segments.length; i++) {
+    if (
+      segments[i].toLowerCase() === 'auth' &&
+      segments[i - 2].toLowerCase() === 'f' &&
+      segments[i + 1] !== ''
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**
