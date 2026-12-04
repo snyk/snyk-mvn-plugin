@@ -12,10 +12,11 @@
 
   <dependencies>
 
-    <!-- Example dependency using RELEASE metaversion -->
+    <!-- Small RELEASE artifact: a heavy one (e.g. resteasy-core Alpha
+         trees) can exceed the system-test timeout under the CI matrix. -->
     <dependency>
-      <groupId>org.jboss.resteasy</groupId>
-      <artifactId>resteasy-core</artifactId>
+      <groupId>commons-io</groupId>
+      <artifactId>commons-io</artifactId>
       <version>RELEASE</version>
       <scope>compile</scope>
     </dependency>
