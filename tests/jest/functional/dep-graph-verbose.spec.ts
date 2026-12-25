@@ -222,6 +222,21 @@ describe('buildWithVerbose', () => {
     ]);
   });
 
+  test('resolves a conflict omitted node when the label also has a managed-from range', () => {
+    const lines = [
+      `"${ROOT}" -> "software.amazon.jsii:jsii-runtime:jar:1.90.0:compile" ;`,
+      `"${ROOT}" -> "com.aliyun:ros-cdk-assembly-schema:jar:1.15.0:compile" ;`,
+      `"com.aliyun:ros-cdk-assembly-schema:jar:1.15.0:compile" -> "(software.amazon.jsii:jsii-runtime:jar:1.84.0:compile - version managed from (1.12.0,1.85.0]; omitted for conflict with 1.90.0)" ;`,
+    ];
+    const resolved = parseDigraphs([digraph(lines)], {
+      mavenVerboseIncludeAllVersions: false,
+    })[0];
+    const json = buildDepGraph(resolved, context()).toJSON();
+    expect(depsOf(json, 'com.aliyun:ros-cdk-assembly-schema:jar:1.15.0:compile')).toEqual([
+      'software.amazon.jsii:jsii-runtime:jar:1.90.0:compile',
+    ]);
+  });
+
   test('builds an empty verbose graph when the root has no dependencies', () => {
     const graph = { rootId: ROOT, nodes: {} };
     const json = buildDepGraph(graph, context()).toJSON();

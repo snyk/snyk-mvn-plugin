@@ -66,10 +66,14 @@ function findQuotedContents(
     options.mavenVerboseIncludeAllVersions === false &&
     isVerboseVersionOmittedForConflict(value)
   ) {
-    const [ommitedDep, conflictString] = value
-      .substring(start + (value[start] == '(' ? 1 : 0), end)
-      .split(/ [-(]/);
-    const resolvedVersion = conflictString
+    const omittedLabel = value.substring(
+      start + (value[start] == '(' ? 1 : 0),
+      end,
+    );
+    const [ommitedDep] = omittedLabel.split(/ [-(]/);
+    // Read the conflict version from the whole label: a preceding
+    // "version managed from (min,max]" has its own " (" segment.
+    const resolvedVersion = omittedLabel
       .split('omitted for conflict with ')[1]
       .split(')')[0];
     const parsedDep = parseDependency(ommitedDep);
