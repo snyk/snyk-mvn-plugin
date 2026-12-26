@@ -28,9 +28,9 @@ const projectHeaderRegex = /\[INFO\]\s*[-<]+\s*<([^>]+)>\s*[-<]+/;
 // "--- maven-dependency-plugin:3.6.1:resolve (default-cli) @ module-web ---"
 const oldProjectHeaderRegex =
   /\[INFO\]\s*---\s*maven-dependency-plugin[^@]*@\s*([^-\s]+)\s*---/;
-// Dependency resolution line: groupId:artifactId:type:version[:scope]
+// Dependency resolution line: groupId:artifactId:type[:classifier]:version[:scope]
 const dependencyLineRegex =
-  /\[INFO\]\s+([a-zA-Z0-9._-]+:[a-zA-Z0-9._-]+:[a-zA-Z0-9._-]+:[a-zA-Z0-9._-]+(?::[a-zA-Z0-9._-]+)?)(?:\s+--\s+module\s+.+)?$/;
+  /\[INFO\]\s+([a-zA-Z0-9._-]+:[a-zA-Z0-9._-]+:[a-zA-Z0-9._-]+(?::[a-zA-Z0-9._-]+){1,3})(?:\s+--\s+module\s+.+)?$/;
 
 /**
  * Stdout collector for `mvn dependency:resolve`. Keeps the full output below
@@ -123,12 +123,22 @@ function parseDependencyString(
 ): ResolvedVersion | null {
   const parts = depString.split(':');
 
-  // Expected format: groupId:artifactId:type:version:scope
+  // Expected format: groupId:artifactId:type[:classifier]:version[:scope]
   if (parts.length < 4) {
     return null;
   }
 
-  const [groupId, artifactId, type, version, scope] = parts;
+  let groupId;
+  let artifactId;
+  let type;
+  let classifier;
+  let version;
+  let scope;
+  if (parts.length >= 6) {
+    [groupId, artifactId, type, classifier, version, scope] = parts;
+  } else {
+    [groupId, artifactId, type, version, scope] = parts;
+  }
 
   // Skip if any required parts are missing
   if (!groupId || !artifactId || !type || !version) {
@@ -140,6 +150,7 @@ function parseDependencyString(
     artifactId,
     version,
     type,
+    classifier: classifier || undefined,
     scope: scope || undefined,
     projectId,
   };

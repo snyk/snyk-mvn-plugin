@@ -159,6 +159,34 @@ describe('resolve-parser', () => {
       expect(result).toHaveLength(0);
     });
 
+    test('should parse classified dependency coordinates', () => {
+      const resolveOutput = `[INFO] -----------------< io.snyk.example:module-gl >-----------------
+[INFO] The following files have been resolved:
+[INFO]    org.lwjgl:lwjgl:jar:natives-linux:3.4.3:compile -- module org.lwjgl
+[INFO]    org.lwjgl:lwjgl:jar:3.4.3:compile -- module org.lwjgl
+[INFO] ------------------------------------------------------------------------`;
+
+      const result = parseResolveResult(resolveOutput);
+      expect(result).toHaveLength(2);
+      expect(result[0]).toEqual({
+        groupId: 'org.lwjgl',
+        artifactId: 'lwjgl',
+        type: 'jar',
+        classifier: 'natives-linux',
+        version: '3.4.3',
+        scope: 'compile',
+        projectId: 'io.snyk.example:module-gl',
+      });
+      expect(result[1]).toEqual({
+        groupId: 'org.lwjgl',
+        artifactId: 'lwjgl',
+        type: 'jar',
+        version: '3.4.3',
+        scope: 'compile',
+        projectId: 'io.snyk.example:module-gl',
+      });
+    });
+
     test('should handle malformed dependency lines', () => {
       const resolveOutput = `[INFO] The following files have been resolved:
 [INFO]    org.jboss.resteasy:resteasy-core:jar:7.0.0.Beta1:compile -- module resteasy.core (auto)
