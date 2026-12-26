@@ -64,6 +64,25 @@ describe('version-resolver', () => {
       ).toBe('org.slf4j:slf4j-api:jar:2.1.0-alpha1:compile');
     });
 
+    test('should keep classified and unclassified metaversions separate', () => {
+      const resolveOutput = `[INFO] The following files have been resolved:
+[INFO]    org.lwjgl:lwjgl:jar:natives-linux:3.4.9:compile -- module org.lwjgl
+[INFO]    org.lwjgl:lwjgl:jar:3.4.3:compile -- module org.lwjgl`;
+
+      const resolver = createVersionResolver(resolveOutput);
+
+      expect(
+        resolver.resolveDependencyId(
+          'org.lwjgl:lwjgl:jar:RELEASE:compile',
+        ),
+      ).toBe('org.lwjgl:lwjgl:jar:3.4.3:compile');
+      expect(
+        resolver.resolveDependencyId(
+          'org.lwjgl:lwjgl:jar:natives-linux:RELEASE:compile',
+        ),
+      ).toBe('org.lwjgl:lwjgl:jar:natives-linux:3.4.9:compile');
+    });
+
     test('should handle empty resolve output', () => {
       const resolveOutput = `[INFO] The following files have been resolved:
 [INFO]    none`;

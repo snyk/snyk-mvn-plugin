@@ -8,8 +8,13 @@ import { parseDependency, buildDependencyString } from './dependency';
  * @param artifactId The dependency artifact ID
  * @returns A key string for the dependency
  */
-function createDependencyKey(groupId: string, artifactId: string): string {
-  return `${groupId}:${artifactId}`;
+function createDependencyKey(
+  groupId: string,
+  artifactId: string,
+  classifier?: string,
+): string {
+  const base = `${groupId}:${artifactId}`;
+  return classifier ? `${base}:${classifier}` : base;
 }
 
 /**
@@ -56,6 +61,7 @@ export function createVersionResolver(resolveResult: string): VersionResolver {
     const key = createDependencyKey(
       resolvedVersion.groupId,
       resolvedVersion.artifactId,
+      resolvedVersion.classifier,
     );
 
     // Use projectId if available, otherwise use a default project
@@ -72,8 +78,9 @@ export function createVersionResolver(resolveResult: string): VersionResolver {
     groupId: string,
     artifactId: string,
     projectId?: string,
+    classifier?: string,
   ): string | undefined {
-    const key = createDependencyKey(groupId, artifactId);
+    const key = createDependencyKey(groupId, artifactId, classifier);
 
     // Use provided projectId or fall back to 'default'
     const targetProjectId = projectId || 'default';
@@ -92,7 +99,7 @@ export function createVersionResolver(resolveResult: string): VersionResolver {
       }
     }
 
-    // No resolution found
+    // No resolution found for this exact coordinate (including classifier).
     return undefined;
   }
 
@@ -110,6 +117,7 @@ export function createVersionResolver(resolveResult: string): VersionResolver {
         dependency.groupId,
         dependency.artifactId,
         projectId,
+        dependency.classifier,
       );
 
       if (resolvedVersion) {
